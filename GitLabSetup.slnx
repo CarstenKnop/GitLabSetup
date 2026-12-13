@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GitLabSetup.App/GitLabSetup.App.csproj" />
+    <Project Path="src/GitLabSetup.Core/GitLabSetup.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GitLabSetup.Core.Tests/GitLabSetup.Core.Tests.csproj" />
+  </Folder>
+</Solution>

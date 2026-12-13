@@ -1,0 +1,124 @@
+# The pipeline of the test project.
+#
+# Each job uses one part of GitLab, so a green pipeline says that part works:
+#
+#   tests      the CI runner, and a job that clones the project
+#   variable   CI/CD variables, which GitLab keeps encrypted
+#   library    the package registry (NuGet): a library is packed and published
+#   app        the package registry again: the application is built with the
+#              library taken from the registry, and uploaded as a download
+#   container  the container registry: an image is built and pushed
+#   pages      GitLab Pages: a small site is published
+#   release    the Releases page: a version with the download attached
+
+workflow:
+  rules:
+    # The release job creates a tag. That tag needs no pipeline of its own.
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: always
+
+stages:
+  - test
+  - package
+  - build
+  - publish
+  - release
+
+variables:
+  VERSION: "1.0.$CI_PIPELINE_IID"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  NUGET_SOURCE: "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/nuget/index.json"
+  APP_FILE: "DemoApp-1.0.$CI_PIPELINE_IID-win-x64.zip"
+  APP_URL: "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/demo-app/1.0.$CI_PIPELINE_IID/DemoApp-1.0.$CI_PIPELINE_IID-win-x64.zip"
+
+default:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+
+tests:
+  stage: test
+  script:
+    - dotnet run --project tests/Greeter.Tests --configuration Release -- -junit tests.xml
+  artifacts:
+    when: always
+    reports:
+      junit: tests.xml
+
+variable:
+  stage: test
+  image: alpine:latest
+  script:
+    - |
+      if [ -n "$DEMO_SECRET" ]; then
+        echo "The CI/CD variable DEMO_SECRET could be read (${#DEMO_SECRET} characters)."
+      else
+        echo "The CI/CD variable DEMO_SECRET is missing. Add it under Settings > CI/CD > Variables."
+        exit 1
+      fi
+
+library:
+  stage: package
+  script:
+    - dotnet pack src/Greeter --configuration Release -p:Version=$VERSION --output packages
+    - dotnet nuget add source "$NUGET_SOURCE" --name gitlab --username gitlab-ci-token --password "$CI_JOB_TOKEN" --store-password-in-clear-text --allow-insecure-connections
+    - dotnet nuget push "packages/*.nupkg" --source gitlab --allow-insecure-connections
+
+app:
+  stage: build
+  # The registry needs a moment before a package that was just pushed can be restored.
+  retry: 2
+  script:
+    - dotnet nuget add source "$NUGET_SOURCE" --name gitlab --username gitlab-ci-token --password "$CI_JOB_TOKEN" --store-password-in-clear-text --allow-insecure-connections
+    - dotnet publish src/DemoApp --configuration Release --runtime win-x64 --self-contained false -p:GreeterVersion=$VERSION -p:Version=$VERSION -p:ZipTo=$CI_PROJECT_DIR/$APP_FILE
+    - 'curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$APP_FILE" "$APP_URL"'
+  artifacts:
+    paths:
+      - DemoApp-*.zip
+
+# Not called "image": at the top level that word sets the image of every job.
+container:
+  stage: publish
+  rules:
+    # Only where this GitLab has a container registry.
+    - if: $CI_REGISTRY_IMAGE
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile" --destination "$CI_REGISTRY_IMAGE/site:$VERSION" --insecure --skip-tls-verify
+
+pages:
+  stage: publish
+  image: alpine:latest
+  script:
+    - mkdir public
+    - cp -r site/. public/
+    - if [ -n "$DEMO_SECRET" ]; then SECRET_STATE="could be read"; else SECRET_STATE="is missing"; fi
+    - sed -i "s|@VERSION@|$VERSION|g; s|@PIPELINE@|$CI_PIPELINE_ID|g; s|@COMMIT@|$CI_COMMIT_SHORT_SHA|g; s|@PROJECT@|$CI_PROJECT_URL|g; s|@SECRET@|$SECRET_STATE|g" public/index.html
+  artifacts:
+    paths:
+      - public
+
+release:
+  stage: release
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - |
+      cat > release.json <<EOF
+      {
+        "name": "Demo $VERSION",
+        "tag_name": "v$VERSION",
+        "ref": "$CI_COMMIT_SHA",
+        "description": "Built by pipeline $CI_PIPELINE_ID from commit $CI_COMMIT_SHORT_SHA. The application uses the library Demo.Greeter $VERSION from this project's package registry.",
+        "assets": {
+          "links": [
+            { "name": "$APP_FILE", "url": "$APP_URL", "link_type": "package" }
+          ]
+        }
+      }
+      EOF
+    - 'curl --fail --silent --show-error --request POST --header "JOB-TOKEN: $CI_JOB_TOKEN" --header "Content-Type: application/json" --data @release.json "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases"'

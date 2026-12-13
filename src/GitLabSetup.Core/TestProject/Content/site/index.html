@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="gitlab-setup-test" content="@VERSION@">
+  <title>GitLab Setup test project</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #0f1419; color: #e6edf3; }
+    main { max-width: 720px; margin: 0 auto; padding: 56px 24px; }
+    h1 { margin: 0 0 8px; font-size: 30px; }
+    p { line-height: 1.55; color: #9aa7b4; }
+    table { width: 100%; border-collapse: collapse; margin: 28px 0; }
+    td { padding: 12px 14px; border-bottom: 1px solid #232c36; }
+    td:first-child { color: #9aa7b4; width: 40%; }
+    a { color: #4ea1ff; }
+    .ok { color: #3fb950; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>It works.</h1>
+    <p>This page was published by a pipeline of the test project. If you can read it, the CI runner,
+       the pipeline and GitLab Pages work on this GitLab.</p>
+    <table>
+      <tr><td>Version</td><td>@VERSION@</td></tr>
+      <tr><td>Pipeline</td><td>@PIPELINE@</td></tr>
+      <tr><td>Commit</td><td>@COMMIT@</td></tr>
+      <tr><td>CI/CD variable</td><td class="ok">DEMO_SECRET @SECRET@</td></tr>
+    </table>
+    <p>
+      <a href="@PROJECT@">The project</a> &middot;
+      <a href="@PROJECT@/-/pipelines">Pipelines</a> &middot;
+      <a href="@PROJECT@/-/releases">Releases</a> &middot;
+      <a href="@PROJECT@/-/packages">Package registry</a> &middot;
+      <a href="@PROJECT@/container_registry">Container registry</a>
+    </p>
+  </main>
+</body>
+</html>

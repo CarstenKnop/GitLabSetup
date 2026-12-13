@@ -1,0 +1,9 @@
+bin/
+obj/
+packages/
+public/
+*.zip
+tests.xml
+release.json
+.vs/
+*.user

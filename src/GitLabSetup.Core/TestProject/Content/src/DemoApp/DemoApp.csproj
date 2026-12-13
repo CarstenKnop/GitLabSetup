@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Demo.App</RootNamespace>
+    <Version>1.0.0</Version>
+
+    <!-- Lets the pipeline build this Windows application on a Linux runner. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!-- On a developer's computer the library is used as a project ... -->
+  <ItemGroup Condition="'$(GreeterVersion)' == ''">
+    <ProjectReference Include="../Greeter/Greeter.csproj" />
+  </ItemGroup>
+
+  <!-- ... and in the pipeline as the package that was just published to the registry. -->
+  <ItemGroup Condition="'$(GreeterVersion)' != ''">
+    <PackageReference Include="Demo.Greeter" Version="$(GreeterVersion)" />
+  </ItemGroup>
+
+  <!-- Packs what "dotnet publish" produced into one file to download. -->
+  <Target Name="ZipPublish" AfterTargets="Publish" Condition="'$(ZipTo)' != ''">
+    <ZipDirectory SourceDirectory="$(PublishDir)" DestinationFile="$(ZipTo)" Overwrite="true" />
+  </Target>
+
+</Project>

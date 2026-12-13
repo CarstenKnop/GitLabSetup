@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>GitLabSetup.Core</RootNamespace>
+    <Description>UI-free logic: running local commands, Docker and GitLab, the backup to the share and its pruning, the CI runner, the scheduled task, and the steps of every job.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GitLabSetup.Core.Tests" />
+  </ItemGroup>
+
+  <!--
+    The files of the test project. They are a project of their own that happens to lie in
+    this folder: not compiled here, only carried inside the library, each under its path.
+  -->
+  <ItemGroup>
+    <Compile Remove="TestProject\Content\**" />
+    <None Remove="TestProject\Content\**" />
+    <EmbeddedResource Include="TestProject\Content\**"
+                      Exclude="TestProject\Content\**\bin\**;TestProject\Content\**\obj\**"
+                      LogicalName="TestProjectContent/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

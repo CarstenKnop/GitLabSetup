@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Demo.Greeter</RootNamespace>
+
+    <!-- Published by the pipeline as a NuGet package to this project's package registry. -->
+    <PackageId>Demo.Greeter</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>GitLab Setup test project</Authors>
+    <Description>A small library that says hello. It exists to show that the package registry works.</Description>
+  </PropertyGroup>
+
+</Project>

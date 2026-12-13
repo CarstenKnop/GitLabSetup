@@ -1,0 +1,36 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+TestResults/
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+
+# Never commit anything local or secret. The application keeps all of its state
+# under %LOCALAPPDATA%\GitLabSetup, outside this tree; these patterns are a second
+# line of defence in case a copy ever lands here.
+*.local.json
+*.secrets.json
+appsettings.*.json
+settings.json
+last-backup.json
+last-restore-test.json
+*.log
+
+# Nothing GitLab or its runner keeps secret belongs here either: the secrets file,
+# backup and configuration archives, the runner's configuration with its token.
+gitlab-secrets.json
+*.tar
+config.toml
+staging/
+*.pfx
+*.pem
+*.key
+.env
+.env.*

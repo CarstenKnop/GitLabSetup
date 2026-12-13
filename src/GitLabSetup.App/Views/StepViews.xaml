@@ -1,0 +1,557 @@
+<!--
+    What each step adds below its explanation. The template is picked by the type of the
+    step's view model; steps that need nothing from the person use the empty base template.
+-->
+<ResourceDictionary x:Class="GitLabSetup.App.Views.StepViews"
+                    x:ClassModifier="internal"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:GitLabSetup.App.ViewModels"
+                    xmlns:wizard="clr-namespace:GitLabSetup.Core.Wizard;assembly=GitLabSetup.Core">
+
+    <Style x:Key="Field.Label" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+        <Setter Property="Margin" Value="0,20,0,7" />
+    </Style>
+
+    <Style x:Key="Field.Hint" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+        <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+
+    <Style x:Key="Feedback" TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+        <Setter Property="Margin" Value="0,10,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Ink}" />
+    </Style>
+
+    <!-- A list of plain sentences, one below the other. -->
+    <DataTemplate x:Key="Line.Plain">
+        <TextBlock Style="{StaticResource Text.Body}"
+                   Margin="0,5,0,0"
+                   Foreground="{DynamicResource Brush.Ink}"
+                   Text="{Binding}" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="Line.Bullet">
+        <Grid Margin="0,5,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="22" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Glyph}"
+                       FontSize="9"
+                       HorizontalAlignment="Left"
+                       Margin="2,5,0,0"
+                       VerticalAlignment="Top"
+                       Text="&#xEA3B;"
+                       Foreground="{DynamicResource Brush.Accent}" />
+            <TextBlock Grid.Column="1"
+                       Style="{StaticResource Text.Body}"
+                       Foreground="{DynamicResource Brush.Ink}"
+                       Text="{Binding}" />
+        </Grid>
+    </DataTemplate>
+
+    <!-- One backup to choose from. -->
+    <DataTemplate DataType="{x:Type vm:BackupChoice}">
+        <StackPanel>
+            <TextBlock Style="{StaticResource Text.Body}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource Brush.Ink}"
+                       Text="{Binding Title}" />
+            <TextBlock Style="{StaticResource Text.Caption}"
+                       Text="{Binding Detail}"
+                       Visibility="{Binding Detail, Converter={StaticResource VisibleWhen}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- What is wrong with the choices as they stand. -->
+    <DataTemplate x:Key="Problems">
+        <Border Margin="0,16,0,0"
+                Padding="14,10"
+                BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Control}"
+                Background="{DynamicResource Brush.WarningWash}"
+                BorderBrush="{DynamicResource Brush.Warning}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Text.Label}"
+                           Foreground="{DynamicResource Brush.InkSecondary}"
+                           Text="PLEASE PUT RIGHT" />
+                <ItemsControl ItemsSource="{Binding}"
+                              ItemTemplate="{StaticResource Line.Plain}"
+                              Focusable="False" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
+    <!-- ===================== Steps without inputs ===================== -->
+    <DataTemplate DataType="{x:Type vm:StepViewModel}" />
+
+    <!-- ===================== Docker Desktop ===================== -->
+    <DataTemplate DataType="{x:Type vm:DockerStepViewModel}">
+        <StackPanel Visibility="{Binding ShowInstall, Converter={StaticResource VisibleWhen}}">
+            <Border Style="{StaticResource Card.Inset}" Margin="0,18,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Section}" Text="Install Docker Desktop" />
+                    <TextBlock Style="{StaticResource Text.Body}"
+                               Margin="0,4,0,0"
+                               Text="Windows' own installer (winget) downloads Docker Desktop from Docker, about 600 MB, and installs it. Windows asks for administrator rights. Docker Desktop is free for personal use and for small businesses; its terms are shown when it starts for the first time, and accepting them is up to you." />
+                    <Button Style="{StaticResource Button.Primary}"
+                            Margin="0,12,0,0"
+                            HorizontalAlignment="Left"
+                            Content="Install Docker Desktop"
+                            Command="{Binding InstallCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ===================== Backup location ===================== -->
+    <DataTemplate DataType="{x:Type vm:ShareStepViewModel}">
+        <StackPanel>
+            <TextBlock Style="{StaticResource Field.Label}" Text="FOLDER ON THE NAS" />
+            <StackPanel Orientation="Horizontal">
+                <TextBox Style="{StaticResource Input}"
+                         Width="460"
+                         FontFamily="{StaticResource Font.Mono}"
+                         Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}"
+                         IsEnabled="{Binding IsIdle}"
+                         AutomationProperties.Name="Folder on the NAS for the backups">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding UseCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button Style="{StaticResource Button.Primary}"
+                        Margin="10,0,0,0"
+                        Content="Use this folder"
+                        Command="{Binding UseCommand}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Field.Hint}" Text="{Binding Hint}" />
+            <TextBlock Style="{StaticResource Field.Hint}"
+                       Text="Windows opens it with the sign-in it already has for the NAS. This application never asks for that password." />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ===================== Address and options ===================== -->
+    <DataTemplate DataType="{x:Type vm:OptionsStepViewModel}">
+        <StackPanel Visibility="{Binding ShowForm, Converter={StaticResource VisibleWhen}}">
+
+            <ContentControl Content="{Binding Problems}"
+                            ContentTemplate="{StaticResource Problems}"
+                            Focusable="False"
+                            Visibility="{Binding HasProblems, Converter={StaticResource VisibleWhen}}" />
+
+            <TextBlock Style="{StaticResource Field.Label}" Text="NAME GITLAB ANSWERS TO" />
+            <TextBox Style="{StaticResource Input}"
+                     Width="380"
+                     HorizontalAlignment="Left"
+                     Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding IsIdle}"
+                     AutomationProperties.Name="Name GitLab answers to" />
+            <TextBlock Style="{StaticResource Field.Hint}"
+                       Text="The name of this computer works from every device on your home network. It becomes part of every Git address, so choose once and keep it. &quot;localhost&quot; works from this computer only." />
+
+            <TextBlock Style="{StaticResource Field.Label}" Text="GITLAB VERSION" />
+            <TextBox Style="{StaticResource Input}"
+                     Width="220"
+                     HorizontalAlignment="Left"
+                     FontFamily="{StaticResource Font.Mono}"
+                     Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding IsIdle}"
+                     IsReadOnly="{Binding VersionFixed}"
+                     AutomationProperties.Name="GitLab version" />
+            <TextBlock Style="{StaticResource Field.Hint}" Text="{Binding VersionHint}" />
+
+            <TextBlock Style="{StaticResource Field.Label}" Text="PORTS" />
+            <Grid HorizontalAlignment="Left">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="150" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Style="{StaticResource Text.Caption}" Text="Website (HTTP)" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Text.Caption}" Text="Git over SSH" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Text.Caption}" Text="Pages" />
+                <TextBlock Grid.Column="3" Style="{StaticResource Text.Caption}" Text="Container registry" />
+
+                <TextBox Grid.Row="1" Style="{StaticResource Input}" Width="110" Margin="0,5,0,0" HorizontalAlignment="Left"
+                         Text="{Binding WebPort, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsIdle}"
+                         AutomationProperties.Name="Port for the GitLab website" />
+                <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Input}" Width="110" Margin="0,5,0,0" HorizontalAlignment="Left"
+                         Text="{Binding SshPort, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsIdle}"
+                         AutomationProperties.Name="Port for Git over SSH" />
+                <TextBox Grid.Row="1" Grid.Column="2" Style="{StaticResource Input}" Width="110" Margin="0,5,0,0" HorizontalAlignment="Left"
+                         Text="{Binding PagesPort, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Pages}"
+                         AutomationProperties.Name="Port for GitLab Pages" />
+                <TextBox Grid.Row="1" Grid.Column="3" Style="{StaticResource Input}" Width="110" Margin="0,5,0,0" HorizontalAlignment="Left"
+                         Text="{Binding RegistryPort, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Registry}"
+                         AutomationProperties.Name="Port for the container registry" />
+            </Grid>
+            <TextBlock Style="{StaticResource Field.Hint}"
+                       Text="The website's port is part of the address. Not 80, which another web server may want; SSH is not on 22 because Windows may use that itself." />
+
+            <TextBlock Style="{StaticResource Field.Label}" Text="WEB PROCESSES" />
+            <TextBox Style="{StaticResource Input}"
+                     Width="110"
+                     HorizontalAlignment="Left"
+                     Text="{Binding WebProcesses, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding IsIdle}"
+                     AutomationProperties.Name="Number of web processes" />
+            <TextBlock Style="{StaticResource Field.Hint}"
+                       Text="How many processes serve GitLab's website; each takes about 1 GB of memory. 2 is enough for a household and the least GitLab works with. 0 lets GitLab decide: it then starts one for every processor - ten and more on a large computer." />
+
+            <TextBlock Style="{StaticResource Field.Label}" Text="WHAT TO SWITCH ON" />
+            <CheckBox Style="{StaticResource Check}" Margin="0" IsChecked="{Binding Pages}" IsEnabled="{Binding IsIdle}"
+                      Content="GitLab Pages - websites published straight from a project" />
+            <CheckBox Style="{StaticResource Check}" IsChecked="{Binding Registry}" IsEnabled="{Binding IsIdle}"
+                      Content="Container registry - a place for the Docker images your pipelines build" />
+            <CheckBox Style="{StaticResource Check}" IsChecked="{Binding RunnerWanted}" IsEnabled="{Binding IsIdle}"
+                      Content="CI runner on this computer - runs your pipelines, as a Windows service" />
+            <CheckBox Style="{StaticResource Check}" IsChecked="{Binding DisableSignup}" IsEnabled="{Binding IsIdle}"
+                      Content="Switch public sign-up off - only you create accounts (recommended)" />
+            <CheckBox Style="{StaticResource Check}" IsChecked="{Binding ServicePing}" IsEnabled="{Binding IsIdle}"
+                      Content="Let GitLab send usage statistics to GitLab Inc." />
+
+            <TextBlock Style="{StaticResource Field.Label}" Text="NIGHTLY BACKUP" />
+            <StackPanel Orientation="Horizontal">
+                <StackPanel Width="150">
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="Time of day" />
+                    <TextBox Style="{StaticResource Input}" Width="110" Margin="0,5,0,0" HorizontalAlignment="Left"
+                             Text="{Binding BackupTime, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsIdle}"
+                             AutomationProperties.Name="Time of the nightly backup" />
+                </StackPanel>
+                <StackPanel Width="190">
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="Keep backups for (days)" />
+                    <TextBox Style="{StaticResource Input}" Width="110" Margin="0,5,0,0" HorizontalAlignment="Left"
+                             Text="{Binding KeepDays, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsIdle}"
+                             AutomationProperties.Name="Days to keep backups" />
+                </StackPanel>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Field.Hint}"
+                       Text="The backup runs while you are signed in to Windows. If the computer is off at that time, Windows runs it at the next sign-in." />
+
+            <!-- The plan, shown before anything is changed. -->
+            <Border Style="{StaticResource Card.Inset}" Margin="0,22,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Section}" Text="What happens when you press the button" />
+                    <TextBlock Style="{StaticResource Text.Caption}"
+                               Margin="0,3,0,6"
+                               Text="Every change is listed again at the end, together with how to undo it." />
+                    <ItemsControl ItemsSource="{Binding Plan}"
+                                  ItemTemplate="{StaticResource Line.Bullet}"
+                                  Focusable="False" />
+                </StackPanel>
+            </Border>
+
+            <Button Style="{StaticResource Button.Primary}"
+                    Margin="0,16,0,0"
+                    HorizontalAlignment="Left"
+                    Padding="22,10"
+                    Content="{Binding ActionLabel}"
+                    Command="{Binding StartCommand}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ===================== First sign-in ===================== -->
+    <DataTemplate DataType="{x:Type vm:SignInStepViewModel}">
+        <StackPanel Visibility="{Binding ShowPassword, Converter={StaticResource VisibleWhen}}">
+            <Border Style="{StaticResource Card.Inset}" Margin="0,18,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Section}" Text="Sign in and set your own password" />
+                    <TextBlock Style="{StaticResource Text.Body}" Margin="0,6,0,0" Foreground="{DynamicResource Brush.Ink}"
+                               Text="1.  Open GitLab and sign in. The user name is root; the password is the one below." />
+                    <TextBlock Style="{StaticResource Text.Body}" Margin="0,5,0,0" Foreground="{DynamicResource Brush.Ink}"
+                               Text="2.  Click your picture at the top left, then Edit profile, then Password. Type the password below as the current one, and a new one of your own." />
+                    <TextBlock Style="{StaticResource Text.Body}" Margin="0,5,0,0" Foreground="{DynamicResource Brush.Ink}"
+                               Text="3.  Keep the new password in your password manager. Then come back here." />
+
+                    <TextBlock Style="{StaticResource Field.Label}" Margin="0,16,0,7" Text="USER NAME" />
+                    <TextBox Style="{StaticResource Input.Code}" Width="200" HorizontalAlignment="Left" FontSize="14"
+                             AcceptsReturn="False" Foreground="{DynamicResource Brush.Ink}" Text="root"
+                             AutomationProperties.Name="User name" />
+
+                    <TextBlock Style="{StaticResource Field.Label}" Margin="0,14,0,7" Text="PASSWORD FOR THE FIRST SIGN-IN" />
+                    <TextBox Style="{StaticResource Input.Code}" Width="520" HorizontalAlignment="Left" FontSize="14"
+                             AcceptsReturn="False" Foreground="{DynamicResource Brush.Ink}"
+                             Text="{Binding Password, Mode=OneWay}"
+                             AutomationProperties.Name="Password for the first sign-in" />
+                    <TextBlock Style="{StaticResource Field.Hint}"
+                               Text="Made up by GitLab, shown here once. It is not written to the log or saved anywhere by this application." />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Style="{StaticResource Button.Secondary}"
+                                Margin="0,0,10,0"
+                                Content="Open GitLab in the browser"
+                                Command="{Binding OpenCommand}" />
+                        <Button Style="{StaticResource Button.Secondary}"
+                                Content="Copy the password"
+                                Command="{Binding CopyCommand}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Feedback}"
+                               Text="{Binding Feedback}"
+                               Visibility="{Binding Feedback, Converter={StaticResource VisibleWhen}}" />
+                </StackPanel>
+            </Border>
+
+            <Button Style="{StaticResource Button.Primary}"
+                    Margin="0,16,0,0"
+                    HorizontalAlignment="Left"
+                    Padding="22,10"
+                    Content="I have changed the password"
+                    Command="{Binding ChangedCommand}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ===================== Choose the backup to test ===================== -->
+    <DataTemplate DataType="{x:Type vm:PickStepViewModel}">
+        <StackPanel Visibility="{Binding HasBackups, Converter={StaticResource VisibleWhen}}">
+            <TextBlock Style="{StaticResource Field.Label}" Text="BACKUPS ON THE NAS, NEWEST FIRST" />
+            <ListBox ItemsSource="{Binding Backups}"
+                     SelectedItem="{Binding Selected, Mode=TwoWay}"
+                     ItemContainerStyle="{StaticResource Choice.Item}"
+                     IsEnabled="{Binding IsIdle}"
+                     MaxHeight="290"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="Backups on the NAS" />
+
+            <Button Style="{StaticResource Button.Primary}"
+                    Margin="0,12,0,0"
+                    HorizontalAlignment="Left"
+                    Padding="22,10"
+                    Content="Start the test"
+                    Command="{Binding StartCommand}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ===================== Choose the backup to restore ===================== -->
+    <DataTemplate DataType="{x:Type vm:RestorePlanStepViewModel}">
+        <StackPanel Visibility="{Binding HasBackups, Converter={StaticResource VisibleWhen}}">
+
+            <ContentControl Content="{Binding Problems}"
+                            ContentTemplate="{StaticResource Problems}"
+                            Focusable="False"
+                            Visibility="{Binding HasProblems, Converter={StaticResource VisibleWhen}}" />
+
+            <TextBlock Style="{StaticResource Field.Label}" Text="BACKUPS ON THE NAS, NEWEST FIRST" />
+            <ListBox ItemsSource="{Binding Backups}"
+                     SelectedItem="{Binding Selected, Mode=TwoWay}"
+                     ItemContainerStyle="{StaticResource Choice.Item}"
+                     IsEnabled="{Binding IsIdle}"
+                     MaxHeight="290"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="Backups on the NAS" />
+
+            <TextBlock Style="{StaticResource Field.Label}" Margin="0,14,0,7" Text="NAME GITLAB ANSWERS TO" />
+            <TextBox Style="{StaticResource Input}"
+                     Width="380"
+                     HorizontalAlignment="Left"
+                     Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding IsIdle}"
+                     AutomationProperties.Name="Name GitLab answers to" />
+            <TextBlock Style="{StaticResource Field.Hint}"
+                       Text="Keep the name it had and every Git address stays valid. If the backup comes from another computer and GitLab was known by that computer's name, this computer's name is suggested." />
+
+            <!-- The plan, shown before anything is changed. -->
+            <Border Style="{StaticResource Card.Inset}" Margin="0,20,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Section}" Text="What happens when you press &quot;Start the restore&quot;" />
+                    <TextBlock Style="{StaticResource Text.Caption}"
+                               Margin="0,3,0,6"
+                               Text="Nothing has been changed so far. The backup on the NAS is only read, never changed." />
+                    <ItemsControl ItemsSource="{Binding Plan}"
+                                  ItemTemplate="{StaticResource Line.Bullet}"
+                                  Focusable="False" />
+                </StackPanel>
+            </Border>
+
+            <!-- Replacing a GitLab that is here needs a second, separate yes. -->
+            <Border Margin="0,16,0,0"
+                    Padding="14,12"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Control}"
+                    Background="{DynamicResource Brush.CriticalWash}"
+                    BorderBrush="{DynamicResource Brush.Critical}"
+                    Visibility="{Binding ShowReplace, Converter={StaticResource VisibleWhen}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}"
+                               Foreground="{DynamicResource Brush.InkSecondary}"
+                               Text="THERE IS A GITLAB ON THIS COMPUTER" />
+                    <TextBlock Style="{StaticResource Text.Body}"
+                               Margin="0,4,0,0"
+                               Foreground="{DynamicResource Brush.Ink}"
+                               Text="The restore removes it - projects, users, everything - and puts the backup in its place. What it holds now and is not in a backup is gone for good. If in doubt, go back and choose &quot;Back up now&quot; first." />
+                    <CheckBox Style="{StaticResource Check}"
+                              IsChecked="{Binding ReplaceConfirmed}"
+                              IsEnabled="{Binding IsIdle}"
+                              Content="Yes, remove the GitLab on this computer and replace it with the backup" />
+                </StackPanel>
+            </Border>
+
+            <Button Style="{StaticResource Button.Primary}"
+                    Margin="0,16,0,0"
+                    HorizontalAlignment="Left"
+                    Padding="22,10"
+                    Content="Start the restore"
+                    Command="{Binding StartCommand}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ===================== Check the result of a restore ===================== -->
+    <DataTemplate DataType="{x:Type vm:VerifyStepViewModel}">
+        <StackPanel>
+            <Border Style="{StaticResource Card.Inset}"
+                    Margin="0,18,0,0"
+                    Visibility="{Binding HasFigures, Converter={StaticResource VisibleWhen}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}" Text="RESTORED, COMPARED WITH THE BACKUP" />
+                    <ItemsControl ItemsSource="{Binding Figures}"
+                                  ItemTemplate="{StaticResource Line.Bullet}"
+                                  Focusable="False" />
+                </StackPanel>
+            </Border>
+
+            <Button Style="{StaticResource Button.Secondary}"
+                    Margin="0,14,0,0"
+                    HorizontalAlignment="Left"
+                    Content="Open the test copy in the browser"
+                    Command="{Binding OpenTestCopyCommand}"
+                    Visibility="{Binding ShowTestCopy, Converter={StaticResource VisibleWhen}}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ===================== What the test project published ===================== -->
+    <DataTemplate DataType="{x:Type vm:ProjectCheckStepViewModel}">
+        <StackPanel Visibility="{Binding ShowResult, Converter={StaticResource VisibleWhen}}">
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                <Button Style="{StaticResource Button.Primary}"
+                        Margin="0,0,10,0"
+                        Content="Open the project in the browser"
+                        Command="{Binding OpenProjectCommand}" />
+                <Button Style="{StaticResource Button.Secondary}"
+                        Margin="0,0,10,0"
+                        Content="Open its releases"
+                        Command="{Binding OpenReleasesCommand}" />
+                <Button Style="{StaticResource Button.Secondary}"
+                        Content="Open its site"
+                        Command="{Binding OpenSiteCommand}"
+                        Visibility="{Binding HasSite, Converter={StaticResource VisibleWhen}}" />
+            </StackPanel>
+
+            <Border Style="{StaticResource Card.Inset}" Margin="0,14,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}" Text="WHERE TO LOOK" />
+                    <ItemsControl ItemsSource="{Binding Places}"
+                                  ItemTemplate="{StaticResource Line.Bullet}"
+                                  Focusable="False" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- ===================== Finish ===================== -->
+    <DataTemplate DataType="{x:Type vm:FinishStepViewModel}">
+        <StackPanel>
+            <StackPanel Margin="0,18,0,0" Visibility="{Binding ShowResult, Converter={StaticResource VisibleWhen}}">
+                <TextBlock Style="{StaticResource Text.Label}" Text="YOUR GITLAB" />
+                <TextBox Style="{StaticResource Input.Code}"
+                         Margin="0,6,0,0"
+                         FontSize="16"
+                         AcceptsReturn="False"
+                         Foreground="{DynamicResource Brush.Ink}"
+                         Text="{Binding Url, Mode=OneWay}"
+                         AutomationProperties.Name="Address of GitLab" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Style="{StaticResource Button.Primary}"
+                            Margin="0,0,10,0"
+                            Content="Open GitLab in the browser"
+                            Command="{Binding OpenCommand}" />
+                    <Button Style="{StaticResource Button.Secondary}"
+                            Content="Copy the address"
+                            Command="{Binding CopyCommand}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Field.Hint}"
+                           Text="{Binding CopyFeedback}"
+                           Visibility="{Binding CopyFeedback, Converter={StaticResource VisibleWhen}}" />
+
+                <ItemsControl ItemsSource="{Binding Facts}"
+                              ItemTemplate="{StaticResource Line.Bullet}"
+                              Margin="0,12,0,0"
+                              Focusable="False" />
+            </StackPanel>
+
+            <!-- What is left to do. -->
+            <Border Margin="0,18,0,0"
+                    Padding="14,10"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Control}"
+                    Background="{DynamicResource Brush.WarningWash}"
+                    BorderBrush="{DynamicResource Brush.Warning}"
+                    Visibility="{Binding HasReminders, Converter={StaticResource VisibleWhen}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}"
+                               Foreground="{DynamicResource Brush.InkSecondary}"
+                               Text="PLEASE NOTE" />
+                    <ItemsControl ItemsSource="{Binding Reminders}"
+                                  ItemTemplate="{StaticResource Line.Plain}"
+                                  Focusable="False" />
+                </StackPanel>
+            </Border>
+
+            <!-- What this run changed. -->
+            <StackPanel Margin="0,20,0,0" Visibility="{Binding HasChanges, Converter={StaticResource VisibleWhen}}">
+                <TextBlock Style="{StaticResource Text.Label}" Margin="0,0,0,8" Text="WHAT THIS RUN CHANGED" />
+                <Border Style="{StaticResource Card.Inset}" Padding="14,6">
+                    <ItemsControl ItemsSource="{Binding Changes}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type wizard:ChangeRecord}">
+                                <StackPanel Margin="0,7">
+                                    <TextBlock Style="{StaticResource Text.Body}"
+                                               Foreground="{DynamicResource Brush.Ink}"
+                                               Text="{Binding What}" />
+                                    <TextBlock Style="{StaticResource Text.Caption}">
+                                        <Run Text="Undo: " /><Run Text="{Binding Undo, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+
+            <!-- The whole way back, whenever it is wanted. -->
+            <Expander Style="{StaticResource Disclosure}"
+                      Margin="0,18,0,0"
+                      Header="How to undo everything, should you ever want to"
+                      Visibility="{Binding HasUndo, Converter={StaticResource VisibleWhen}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Caption}"
+                               Text="In this order. Nothing here is needed for normal use; it is the complete list of what the set-up put in place." />
+                    <ItemsControl ItemsSource="{Binding Undo}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type wizard:UndoItem}">
+                                <StackPanel Margin="0,9,0,0">
+                                    <TextBlock Style="{StaticResource Text.Body}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Brush.Ink}"
+                                               Text="{Binding Title}" />
+                                    <ItemsControl ItemsSource="{Binding Steps}"
+                                                  ItemTemplate="{StaticResource Line.Plain}"
+                                                  Focusable="False" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </DataTemplate>
+
+</ResourceDictionary>
